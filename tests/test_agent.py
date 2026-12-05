@@ -107,3 +107,12 @@ def test_agent_falls_back_when_api_fails(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     res = agent.run_agent("ARM", resolve_info("ARM"))
     assert res["mode"] == "fallback" and len(res["picks"]) == 10
+
+
+def test_always_ten_with_diversity_and_peer_cap(tb):
+    picks, _, _ = run_enforce(tb, [])
+    assert len(picks) == 10
+    types = {p["type"] for p in picks}
+    assert {"peer", "sector_etf", "thematic_etf", "broad_market", "blend"} <= types
+    peers = [p for p in picks if p["type"] == "peer"]
+    assert len(peers) <= 4 and len({p["industry"] for p in peers}) == len(peers)
