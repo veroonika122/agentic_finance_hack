@@ -46,3 +46,8 @@ Stretch goal (only if time allows): blend 2 proxies with regression weights.
 
 ## Demo portfolio
 40% SPY, 25% NVDA, 20% ARM (IPO Sept 2023), 15% Anthropic (private)
+
+## Environment rules (this Mac)
+- Always use `.venv/bin/python` and `.venv/bin/pip` — never plain `python`/`pip` (conflicting system Python and conda).
+- Load env vars with `load_dotenv(".env")`. MongoDB is set up; `MONGODB_URI` in `.env` works (`proxy/db.py`).
+- You.com research is not working yet — do not build `research.py` for now.

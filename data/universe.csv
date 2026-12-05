@@ -1,0 +1,156 @@
+ticker,name,type,sector,industry,description
+AAPL,Apple,stock,Technology,Consumer Electronics,Designs iPhones Macs and services with a huge installed base
+MSFT,Microsoft,stock,Technology,Software - Infrastructure,Cloud (Azure) productivity software and AI platform leader
+NVDA,NVIDIA,stock,Technology,Semiconductors,Dominant GPU and AI accelerator designer for data centers and gaming
+AVGO,Broadcom,stock,Technology,Semiconductors,Networking and custom AI chips plus infrastructure software
+AMD,Advanced Micro Devices,stock,Technology,Semiconductors,CPU and GPU designer competing with Intel and NVIDIA
+INTC,Intel,stock,Technology,Semiconductors,x86 CPU maker with a growing foundry business
+QCOM,Qualcomm,stock,Technology,Semiconductors,Mobile SoC and wireless modem chip designer with licensing arm
+TXN,Texas Instruments,stock,Technology,Semiconductors,Analog and embedded processing chips for industrial and auto
+MU,Micron Technology,stock,Technology,Semiconductors,DRAM and NAND memory manufacturer
+AMAT,Applied Materials,stock,Technology,Semiconductor Equipment,Chip fabrication equipment supplier
+LRCX,Lam Research,stock,Technology,Semiconductor Equipment,Etch and deposition tools for chipmakers
+KLAC,KLA Corp,stock,Technology,Semiconductor Equipment,Process control and inspection equipment for chip fabs
+ADI,Analog Devices,stock,Technology,Semiconductors,High-performance analog and mixed-signal chips
+MRVL,Marvell Technology,stock,Technology,Semiconductors,Data infrastructure and custom silicon for cloud and 5G
+NXPI,NXP Semiconductors,stock,Technology,Semiconductors,Automotive and industrial embedded chips
+ON,ON Semiconductor,stock,Technology,Semiconductors,Power and sensing chips for auto and industrial
+ARM,Arm Holdings,stock,Technology,Semiconductors,Licenses CPU architecture IP used in nearly all smartphones (IPO Sept 2023)
+ORCL,Oracle,stock,Technology,Software - Infrastructure,Database and cloud infrastructure provider
+CRM,Salesforce,stock,Technology,Software - Application,Enterprise CRM and cloud applications
+ADBE,Adobe,stock,Technology,Software - Application,Creative and document software subscriptions
+NOW,ServiceNow,stock,Technology,Software - Application,Enterprise workflow automation platform
+INTU,Intuit,stock,Technology,Software - Application,TurboTax QuickBooks and small-business software
+CSCO,Cisco,stock,Technology,Communication Equipment,Networking hardware security and collaboration
+IBM,IBM,stock,Technology,IT Services,Hybrid cloud consulting and mainframe systems
+ACN,Accenture,stock,Technology,IT Services,Global IT consulting and outsourcing
+DELL,Dell Technologies,stock,Technology,Computer Hardware,PCs and servers including AI server systems
+HPQ,HP Inc,stock,Technology,Computer Hardware,PCs and printers
+GOOGL,Alphabet,stock,Communication Services,Internet Content & Information,Search advertising YouTube and Google Cloud
+META,Meta Platforms,stock,Communication Services,Internet Content & Information,Facebook Instagram WhatsApp advertising and AI research
+NFLX,Netflix,stock,Communication Services,Entertainment,Global subscription streaming leader
+DIS,Walt Disney,stock,Communication Services,Entertainment,Theme parks studios and streaming
+CMCSA,Comcast,stock,Communication Services,Telecom Services,Cable broadband and NBCUniversal media
+T,AT&T,stock,Communication Services,Telecom Services,US wireless and fiber carrier
+VZ,Verizon,stock,Communication Services,Telecom Services,US wireless and broadband carrier
+TMUS,T-Mobile US,stock,Communication Services,Telecom Services,US wireless carrier with 5G leadership
+AMZN,Amazon,stock,Consumer Discretionary,Internet Retail,E-commerce and AWS cloud leader
+TSLA,Tesla,stock,Consumer Discretionary,Auto Manufacturers,Electric vehicles energy storage and autonomy
+GM,General Motors,stock,Consumer Discretionary,Auto Manufacturers,Legacy US automaker with EV transition
+F,Ford Motor,stock,Consumer Discretionary,Auto Manufacturers,Legacy US automaker trucks and EVs
+HD,Home Depot,stock,Consumer Discretionary,Home Improvement Retail,Largest home improvement retailer
+LOW,Lowe's,stock,Consumer Discretionary,Home Improvement Retail,Home improvement retailer
+MCD,McDonald's,stock,Consumer Discretionary,Restaurants,Global quick-service franchisor
+SBUX,Starbucks,stock,Consumer Discretionary,Restaurants,Global coffee chain
+NKE,Nike,stock,Consumer Discretionary,Footwear & Apparel,Athletic footwear and apparel brand
+TJX,TJX Companies,stock,Consumer Discretionary,Apparel Retail,Off-price apparel and home retailer
+BKNG,Booking Holdings,stock,Consumer Discretionary,Travel Services,Online travel platforms
+MAR,Marriott,stock,Consumer Discretionary,Lodging,Global hotel franchisor
+EBAY,eBay,stock,Consumer Discretionary,Internet Retail,Online marketplace
+WMT,Walmart,stock,Consumer Staples,Discount Stores,Largest US retailer with grocery focus
+COST,Costco,stock,Consumer Staples,Discount Stores,Membership warehouse retailer
+TGT,Target,stock,Consumer Staples,Discount Stores,General merchandise retailer
+PG,Procter & Gamble,stock,Consumer Staples,Household Products,Household and personal care brands
+KO,Coca-Cola,stock,Consumer Staples,Beverages,Global beverage brands
+PEP,PepsiCo,stock,Consumer Staples,Beverages,Beverages and snacks
+PM,Philip Morris International,stock,Consumer Staples,Tobacco,International tobacco and smoke-free products
+MO,Altria,stock,Consumer Staples,Tobacco,US tobacco maker
+MDLZ,Mondelez,stock,Consumer Staples,Packaged Foods,Global snacks and confectionery
+CL,Colgate-Palmolive,stock,Consumer Staples,Household Products,Oral and personal care products
+JPM,JPMorgan Chase,stock,Financials,Banks,Largest US bank
+BAC,Bank of America,stock,Financials,Banks,Large US consumer and investment bank
+WFC,Wells Fargo,stock,Financials,Banks,Large US consumer bank
+C,Citigroup,stock,Financials,Banks,Global institutional bank
+GS,Goldman Sachs,stock,Financials,Capital Markets,Investment banking and trading
+MS,Morgan Stanley,stock,Financials,Capital Markets,Wealth management and investment banking
+SCHW,Charles Schwab,stock,Financials,Capital Markets,Brokerage and wealth platform
+BLK,BlackRock,stock,Financials,Asset Management,Largest asset manager
+V,Visa,stock,Financials,Credit Services,Global payments network
+MA,Mastercard,stock,Financials,Credit Services,Global payments network
+AXP,American Express,stock,Financials,Credit Services,Premium card issuer and network
+PYPL,PayPal,stock,Financials,Credit Services,Digital payments and wallets
+BRK-B,Berkshire Hathaway,stock,Financials,Insurance - Diversified,Conglomerate with insurance and operating businesses
+PGR,Progressive,stock,Financials,Insurance - Property & Casualty,Auto insurer
+CB,Chubb,stock,Financials,Insurance - Property & Casualty,Global property and casualty insurer
+MET,MetLife,stock,Financials,Insurance - Life,Life insurance and annuities
+SPGI,S&P Global,stock,Financials,Financial Data & Exchanges,Credit ratings and market data
+CME,CME Group,stock,Financials,Financial Data & Exchanges,Derivatives exchange operator
+UNH,UnitedHealth,stock,Healthcare,Healthcare Plans,Largest US health insurer and Optum services
+JNJ,Johnson & Johnson,stock,Healthcare,Drug Manufacturers,Pharma and medical devices
+LLY,Eli Lilly,stock,Healthcare,Drug Manufacturers,Diabetes and obesity drug leader
+PFE,Pfizer,stock,Healthcare,Drug Manufacturers,Large pharma with vaccines and oncology
+MRK,Merck,stock,Healthcare,Drug Manufacturers,Pharma with Keytruda oncology franchise
+ABBV,AbbVie,stock,Healthcare,Drug Manufacturers,Immunology and neuroscience pharma
+AMGN,Amgen,stock,Healthcare,Biotechnology,Large-cap biotech
+GILD,Gilead Sciences,stock,Healthcare,Biotechnology,HIV and antiviral biotech
+REGN,Regeneron,stock,Healthcare,Biotechnology,Antibody-based biotech
+VRTX,Vertex Pharmaceuticals,stock,Healthcare,Biotechnology,Cystic fibrosis therapies leader
+TMO,Thermo Fisher,stock,Healthcare,Diagnostics & Research,Life sciences tools and services
+ABT,Abbott Laboratories,stock,Healthcare,Medical Devices,Diagnostics and medical devices
+MDT,Medtronic,stock,Healthcare,Medical Devices,Largest medical device maker
+ISRG,Intuitive Surgical,stock,Healthcare,Medical Devices,Da Vinci robotic surgery systems
+DHR,Danaher,stock,Healthcare,Diagnostics & Research,Diagnostics and life science tools
+CVS,CVS Health,stock,Healthcare,Healthcare Plans,Pharmacy benefits retail and insurance
+XOM,Exxon Mobil,stock,Energy,Oil & Gas Integrated,Largest US integrated oil major
+CVX,Chevron,stock,Energy,Oil & Gas Integrated,Integrated oil major
+COP,ConocoPhillips,stock,Energy,Oil & Gas E&P,Independent oil and gas producer
+EOG,EOG Resources,stock,Energy,Oil & Gas E&P,Shale oil and gas producer
+SLB,Schlumberger,stock,Energy,Oil & Gas Equipment & Services,Largest oilfield services company
+OXY,Occidental Petroleum,stock,Energy,Oil & Gas E&P,Permian oil producer with chemicals arm
+KMI,Kinder Morgan,stock,Energy,Oil & Gas Midstream,Natural gas pipelines
+CAT,Caterpillar,stock,Industrials,Farm & Heavy Construction Machinery,Construction and mining equipment
+DE,Deere,stock,Industrials,Farm & Heavy Construction Machinery,Agricultural machinery
+BA,Boeing,stock,Industrials,Aerospace & Defense,Commercial aircraft and defense
+LMT,Lockheed Martin,stock,Industrials,Aerospace & Defense,Defense prime contractor
+RTX,RTX,stock,Industrials,Aerospace & Defense,Aerospace engines and defense systems
+GE,GE Aerospace,stock,Industrials,Aerospace & Defense,Jet engines and aftermarket services
+HON,Honeywell,stock,Industrials,Conglomerates,Diversified industrial and automation
+UPS,United Parcel Service,stock,Industrials,Integrated Freight & Logistics,Package delivery and logistics
+UNP,Union Pacific,stock,Industrials,Railroads,Largest US railroad
+CSX,CSX,stock,Industrials,Railroads,Eastern US railroad
+NEE,NextEra Energy,stock,Utilities,Utilities - Regulated Electric,Largest renewable generator and Florida utility
+DUK,Duke Energy,stock,Utilities,Utilities - Regulated Electric,Southeast electric utility
+SO,Southern Company,stock,Utilities,Utilities - Regulated Electric,Southeast electric and gas utility
+D,Dominion Energy,stock,Utilities,Utilities - Regulated Electric,Mid-Atlantic electric utility
+AEP,American Electric Power,stock,Utilities,Utilities - Regulated Electric,Large electric transmission utility
+LIN,Linde,stock,Materials,Specialty Chemicals,Industrial gases
+SHW,Sherwin-Williams,stock,Materials,Specialty Chemicals,Paints and coatings
+APD,Air Products,stock,Materials,Specialty Chemicals,Industrial gases and hydrogen
+FCX,Freeport-McMoRan,stock,Materials,Copper & Metals Mining,Copper and gold miner
+NEM,Newmont,stock,Materials,Gold Mining,Largest gold miner
+AMT,American Tower,stock,Real Estate,REIT - Specialty,Cell tower REIT
+PLD,Prologis,stock,Real Estate,REIT - Industrial,Logistics warehouse REIT
+EQIX,Equinix,stock,Real Estate,REIT - Specialty,Data center REIT
+SPG,Simon Property Group,stock,Real Estate,REIT - Retail,Mall REIT
+O,Realty Income,stock,Real Estate,REIT - Retail,Net-lease monthly dividend REIT
+SPY,SPDR S&P 500 ETF,etf,Broad Market,US Large Cap Blend,S&P 500 index tracker
+VOO,Vanguard S&P 500 ETF,etf,Broad Market,US Large Cap Blend,S&P 500 index tracker
+IVV,iShares Core S&P 500 ETF,etf,Broad Market,US Large Cap Blend,S&P 500 index tracker
+QQQ,Invesco QQQ,etf,Broad Market,US Large Cap Growth,Nasdaq-100 index tracker
+VTI,Vanguard Total Stock Market ETF,etf,Broad Market,US Total Market,Total US equity market
+IWM,iShares Russell 2000 ETF,etf,Broad Market,US Small Cap,US small caps
+DIA,SPDR Dow Jones Industrial ETF,etf,Broad Market,US Large Cap Value,Dow 30 tracker
+XLK,Technology Select Sector SPDR,etf,Technology,Technology Sector,S&P 500 technology sector
+SMH,VanEck Semiconductor ETF,etf,Technology,Semiconductors,Basket of leading semiconductor companies
+SOXX,iShares Semiconductor ETF,etf,Technology,Semiconductors,Basket of US-listed semiconductor companies
+IGV,iShares Expanded Tech-Software ETF,etf,Technology,Software - Application,Software sector basket
+SKYY,First Trust Cloud Computing ETF,etf,Technology,Software - Infrastructure,Cloud computing companies
+ARKK,ARK Innovation ETF,etf,Technology,Disruptive Innovation,Actively managed high-growth innovation basket
+BOTZ,Global X Robotics & AI ETF,etf,Technology,Robotics & AI,Robotics and artificial intelligence companies
+XLC,Communication Services Select Sector SPDR,etf,Communication Services,Communication Services Sector,S&P 500 communication services sector
+XLY,Consumer Discretionary Select Sector SPDR,etf,Consumer Discretionary,Consumer Discretionary Sector,S&P 500 consumer discretionary sector
+XLP,Consumer Staples Select Sector SPDR,etf,Consumer Staples,Consumer Staples Sector,S&P 500 consumer staples sector
+XLF,Financial Select Sector SPDR,etf,Financials,Financials Sector,S&P 500 financials sector
+KRE,SPDR S&P Regional Banking ETF,etf,Financials,Banks,Regional banks
+XLV,Health Care Select Sector SPDR,etf,Healthcare,Healthcare Sector,S&P 500 health care sector
+IBB,iShares Biotechnology ETF,etf,Healthcare,Biotechnology,Nasdaq biotech basket
+XBI,SPDR S&P Biotech ETF,etf,Healthcare,Biotechnology,Equal-weight biotech basket
+XLE,Energy Select Sector SPDR,etf,Energy,Energy Sector,S&P 500 energy sector
+XOP,SPDR S&P Oil & Gas Exploration ETF,etf,Energy,Oil & Gas E&P,Oil and gas producers
+XLI,Industrial Select Sector SPDR,etf,Industrials,Industrials Sector,S&P 500 industrials sector
+ITA,iShares US Aerospace & Defense ETF,etf,Industrials,Aerospace & Defense,US aerospace and defense companies
+XLU,Utilities Select Sector SPDR,etf,Utilities,Utilities Sector,S&P 500 utilities sector
+XLB,Materials Select Sector SPDR,etf,Materials,Materials Sector,S&P 500 materials sector
+GDX,VanEck Gold Miners ETF,etf,Materials,Gold Mining,Gold mining companies
+XLRE,Real Estate Select Sector SPDR,etf,Real Estate,Real Estate Sector,S&P 500 real estate sector
+VNQ,Vanguard Real Estate ETF,etf,Real Estate,Real Estate Sector,US REIT basket
