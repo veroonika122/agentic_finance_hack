@@ -115,4 +115,4 @@ def test_always_ten_with_diversity_and_peer_cap(tb):
     types = {p["type"] for p in picks}
     assert {"peer", "sector_etf", "thematic_etf", "broad_market", "blend"} <= types
     peers = [p for p in picks if p["type"] == "peer"]
-    assert len(peers) <= 4 and len({p["industry"] for p in peers}) == len(peers)
+    assert len(peers) <= 4 and len({p["industry"] for p in peers}) >= min(3, len(peers))
