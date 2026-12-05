@@ -77,3 +77,9 @@ def missing_history(tickers: list[str], years: int = WINDOW_YEARS, **kw) -> dict
         start = history_start(t, **kw)
         out[t] = {"start": start, "missing": not has_full_history(t, years, **kw), "no_data": start is None}
     return out
+
+
+def window_index(years: int = WINDOW_YEARS) -> pd.DatetimeIndex:
+    """Month-ends of the N-year backtest window (through the last complete month)."""
+    end = pd.Timestamp.today().normalize() - pd.offsets.MonthEnd(1)
+    return pd.date_range(window_start(end, years), end, freq="ME")

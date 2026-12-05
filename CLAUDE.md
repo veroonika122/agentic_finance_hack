@@ -51,3 +51,25 @@ Stretch goal (only if time allows): blend 2 proxies with regression weights.
 - Always use `.venv/bin/python` and `.venv/bin/pip` — never plain `python`/`pip` (conflicting system Python and conda).
 - Load env vars with `load_dotenv(".env")`. MongoDB is set up; `MONGODB_URI` in `.env` works (`proxy/db.py`).
 - You.com research is not working yet — do not build `research.py` for now.
+
+## Agent & guardrail rules (judging: agent autonomy within safe limits; sponsor tools MongoDB + You.com)
+- `proxy/agent.py` is a Claude tool-use loop. The model chooses which tools to call and in what order:
+  `find_candidates` (MongoDB universe), `get_stats`, `fit_blend`, `web_research` (You.com), `run_backtest`,
+  plus terminal `submit_ranking`. Tools live in `proxy/tools.py`, scoped to ONE target per `ToolBox`.
+- Guardrails are plain Python in `proxy/guardrails.py`, applied AFTER the model answers and never delegated to
+  the prompt. The LLM proposes; code disposes:
+  1. Same sector only; at most ONE broad-market ETF, labeled as an out-of-sector fallback.
+  2. No blend weight above 80% (clamped to 20–80%).
+  3. Drop any candidate correlated >0.95 with an already-chosen pick (a blend is exempt vs. its own legs).
+  4. Top 10 must include at least one each of peer / sector_etf / thematic_etf / broad_market / blend
+     (deterministic backfill; if the universe can't supply a type, report it as a gap, never fake it).
+  5. Every pick has a confidence score, capped by evidence (agent self-confidence can only lower it);
+     confidence <0.60 or no price overlap => flagged "needs PM review". Private targets cap at 0.35.
+  6. Only URLs actually returned by `web_research` may appear as sources.
+- Every agent step, tool call, guardrail action and final decision is logged to MongoDB `proxy_decisions`
+  (`proxy/audit.py`), shown in the app's "Agent trace" panel and "Audit log" tab. Logging is best-effort and must
+  never break a run.
+- `web_research` (You.com) must degrade to empty results, never raise. Falls back to deterministic correlation
+  ranking (guardrails still apply) if the Anthropic API fails or no key is set.
+- Don't run `scripts/warm_cache.py` from the agent session if the user is running it elsewhere.
+- Extra files beyond the layout above: `proxy/tools.py`, `proxy/guardrails.py`, `proxy/audit.py`.

@@ -48,3 +48,32 @@ def max_drawdown(r: pd.Series) -> float:
     wealth = (1 + r.dropna()).cumprod()
     wealth = pd.concat([pd.Series([1.0]), wealth.reset_index(drop=True)], ignore_index=True)
     return float((wealth / wealth.cummax() - 1).min())
+
+
+def assemble(raw: dict[str, pd.Series], proxies: dict[str, pd.Series],
+             weights: dict[str, float], index: pd.DatetimeIndex) -> dict:
+    """Build the naive (truncated) and proxied portfolios.
+    raw: each holding's own monthly returns (empty Series if no data).
+    proxies: chosen proxy returns for holdings that need one.
+    Naive = holdings that have data, common period only, weights renormalised
+    (holdings with no data at all, e.g. private companies, are dropped)."""
+    w = pd.Series(weights, dtype=float)
+    w = w / w.sum()
+    spliced, masks = {}, {}
+    for t in w.index:
+        own = raw.get(t, pd.Series(dtype=float))
+        if t in proxies:
+            spliced[t], masks[t] = splice_returns(own, proxies[t], index)
+        else:
+            spliced[t] = own.reindex(index)
+            masks[t] = pd.Series(False, index=index)
+    sp, mk = pd.DataFrame(spliced), pd.DataFrame(masks)
+    proxied = portfolio_returns(sp, w.to_dict()).dropna()
+    share = (mk.astype(float) * w).sum(axis=1).reindex(proxied.index)
+
+    have = [t for t in w.index if not raw.get(t, pd.Series(dtype=float)).empty]
+    dropped = [t for t in w.index if t not in have]
+    own_df = pd.DataFrame({t: raw[t].reindex(index) for t in have}).dropna()
+    naive = portfolio_returns(own_df, {t: w[t] for t in have}) if have and not own_df.empty \
+        else pd.Series(dtype=float)
+    return {"naive": naive, "proxied": proxied, "proxied_share": share, "dropped_from_naive": dropped}

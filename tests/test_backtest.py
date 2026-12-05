@@ -54,3 +54,15 @@ def test_metrics_cagr_and_vol():
     m = metrics(r)
     assert m["cagr"] == pytest.approx(1.01**12 - 1)
     assert m["volatility"] == pytest.approx(0)
+
+
+def test_assemble_naive_truncates_and_proxied_shades():
+    from proxy.backtest import assemble
+    i = idx(6)
+    raw = {"A": pd.Series(0.01, index=i), "B": pd.Series(0.02, index=i[3:]), "P": pd.Series(dtype=float)}
+    proxies = {"B": pd.Series(0.00, index=i), "P": pd.Series(0.03, index=i)}
+    out = assemble(raw, proxies, {"A": 0.5, "B": 0.25, "P": 0.25}, i)
+    assert len(out["naive"]) == 3 and out["dropped_from_naive"] == ["P"]
+    assert len(out["proxied"]) == 6
+    assert out["proxied_share"].iloc[0] == pytest.approx(0.5)   # B and P proxied
+    assert out["proxied_share"].iloc[-1] == pytest.approx(0.25)  # only P

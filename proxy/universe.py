@@ -32,6 +32,20 @@ def get_universe() -> pd.DataFrame:
     return load_csv()
 
 
+PRIVATE_COMPANIES = {
+    "ANTHROPIC": {
+        "ticker": "ANTHROPIC", "name": "Anthropic (private)", "type": "private",
+        "sector": "Technology", "industry": "Software - Infrastructure",
+        "description": "Private frontier AI lab selling Claude models via API and subscriptions; no public price history",
+    },
+}
+
+
+def resolve_info(ticker: str) -> dict | None:
+    """Universe row, else a known private company, else None (caller asks the PM)."""
+    return lookup(ticker) or PRIVATE_COMPANIES.get(ticker.upper())
+
+
 def lookup(ticker: str) -> dict | None:
     df = get_universe()
     hit = df[df.ticker == ticker]
