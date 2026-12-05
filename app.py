@@ -22,6 +22,22 @@ st.set_page_config(page_title="ProxyPilot AI", layout="wide")
 ss = st.session_state
 
 
+def is_dark() -> bool:
+    try:
+        return st.context.theme.type == "dark"
+    except Exception:
+        return False
+
+
+def hover_style() -> dict:
+    dark = is_dark()
+    return dict(bgcolor="#2A2420" if dark else "#FFFFFF", bordercolor="#E8590C",
+                font=dict(color="#F4EDE6" if dark else "#1F2937", size=13))
+
+
+NAIVE_COLOR_DARK, NAIVE_COLOR_LIGHT = "#E5E7EB", "#374151"
+
+
 def plotly_template() -> str:
     """Match Plotly to the active Streamlit theme; neutral template if the theme is unavailable."""
     try:
@@ -87,6 +103,39 @@ if "custom" not in ss:
     ss.active, ss.ver, ss.last_sel, ss.step = {}, {}, {}, {}
 
 
+SECTOR_MAP = {"Financial Services": "Financials", "Consumer Cyclical": "Consumer Discretionary",
+              "Consumer Defensive": "Consumer Staples", "Basic Materials": "Materials"}
+
+
+def register(t: str) -> None:
+    """Make an unknown typed ticker usable: look up sector/industry (best effort), else assume Technology."""
+    if info_for(t):
+        return
+    sector, industry, name = "Technology", "Unknown", t
+    try:
+        import yfinance as yf
+        i = yf.Ticker(t).info or {}
+        sector = SECTOR_MAP.get(i.get("sector"), i.get("sector")) or sector
+        industry, name = i.get("industry") or industry, i.get("shortName") or t
+    except Exception:
+        pass
+    if sector not in {r["sector"] for r in universe_rows().values()}:
+        sector = "Technology"
+    ss.custom[t] = {"ticker": t, "name": name, "type": "unknown", "sector": sector, "industry": industry,
+                    "description": f"{name} ({industry})"}
+
+
+def on_select_change():
+    """Typed tickers are accepted on Enter: normalize case, register unknowns, drop duplicates."""
+    seen = []
+    for x in ss.sel:
+        t = str(x).strip().upper()
+        if t and t not in seen:
+            register(t)
+            seen.append(t)
+    ss.sel = seen
+
+
 def add_ticker():
     t = txt(ss.get("new_t")).upper()
     if not t:
@@ -125,10 +174,10 @@ with st.sidebar:
     st.header("1 · Build portfolio")
     st.caption("Search a holding, then set how much of the portfolio each one is.")
     options = sorted(set(universe_rows()) | set(ss.custom))
-    st.multiselect("Holdings (search by ticker or name)", options, format_func=label, key="sel",
-                   help="Type to search the universe. Private companies like ANTHROPIC can be added below.")
+    st.multiselect("Holdings (search by ticker or name)", options, format_func=label, key="sel", accept_new_options=True, on_change=on_select_change,
+                   help="Type to search, then press Enter or click to add. Any other ticker you type is added too.")
     with st.expander("Add a ticker not in the list"):
-        st.text_input("Ticker (e.g. ANTHROPIC)", key="new_t")
+        st.text_input("Ticker (e.g. ANTHROPIC), press Enter to add", key="new_t", on_change=add_ticker)
         nt = txt(ss.get("new_t")).upper()
         if nt and not info_for(nt):
             st.caption("Unknown ticker: tell the agent what it is so it can find same-sector proxies.")
@@ -226,12 +275,14 @@ with tab_main:
             ss.ver.setdefault(t, 0)
             act = ss.active[t]
             tbl = pd.DataFrame([{
-                "Rank": q["rank"], "Proxy": txt(q["name"], q["ticker"]),
+                "": "★ Recommended" if i == 0 else "", "Rank": q["rank"], "Proxy": txt(q["name"], q["ticker"]),
                 "Type": txt(q["type"]).replace("_", " "), "Confidence": q["confidence"],
                 "Corr": q["correlation"], "Track. err.": q["tracking_error"],
-                "Reason": txt(q["reason"])} for q in picks])
+                "Reason": txt(q["reason"])} for i, q in enumerate(picks)])
             st.caption("10 proposed proxies, best first. Click a row to use it; the results below update at once.")
-            ev = st.dataframe(tbl, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
+            styled = tbl.style.apply(lambda r: ["background-color: rgba(232,89,12,0.22); font-weight: 600"
+                                                if r.name == 0 else "" for _ in r], axis=1)
+            ev = st.dataframe(styled, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                               key=f"tbl_{t}_{ss.ver[t]}",
                               column_config={"Confidence": st.column_config.NumberColumn(format="percent"),
                                              "Corr": st.column_config.NumberColumn(format="%.2f"),
@@ -243,7 +294,7 @@ with tab_main:
                 st.rerun()
 
             cur = next((q for q in picks if q["ticker"] == act), None)
-            st.markdown(f"**Active proxy:** {pname(act, picks)}")
+            st.markdown(f"**Active proxy:** {pname(act, picks)}" + ("  ·  ★ Recommended" if act == picks[0]["ticker"] else ""))
             if cur:
                 if txt(cur["reason"]):
                     st.write(cur["reason"])
@@ -322,7 +373,7 @@ with tab_main:
         fig.add_trace(go.Scatter(x=g.index, y=g, name=f"Proxied 10y ({HYPO})", line=dict(color="#E8590C", width=2.5)))
     if len(naive):
         g = growth(naive)
-        fig.add_trace(go.Scatter(x=g.index, y=g, name="Naive (truncated)", line=dict(color="#9CA3AF", width=2, dash="dot")))
+        fig.add_trace(go.Scatter(x=g.index, y=g, name="Naive (truncated)", line=dict(color=NAIVE_COLOR_DARK if is_dark() else NAIVE_COLOR_LIGHT, width=2.5, dash="dot")))
     fig.add_annotation(xref="paper", yref="paper", x=0, y=1.22, showarrow=False, xanchor="left",
                        text=f"<b>{HYPO}</b> — shaded = proxied period (darker = more of the portfolio proxied)",
                        font=dict(color="#b45309", size=13))
@@ -335,7 +386,9 @@ with tab_main:
         dict(count=10, label="10Y", step="year", stepmode="backward"),
         dict(label="Max", step="all")], y=1.02))
     fig.update_layout(template=plotly_template(), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=500, margin=dict(t=100, l=10, r=10, b=10), yaxis_title="Growth of $10,000",
-                      legend=dict(orientation="h", y=-0.12), hovermode="x unified")
+                      legend=dict(orientation="h", y=-0.12), hovermode="x unified", hoverlabel=hover_style())
+    fig.update_xaxes(showspikes=True, spikemode="across", spikethickness=1,
+                     spikecolor="#E8590C", spikedash="dot")
     st.plotly_chart(fig, width="stretch", theme=None)
     if out["dropped_from_naive"]:
         st.caption("Truncated (naive) backtest drops holdings with no price data at all (" +
@@ -371,9 +424,10 @@ with tab_main:
                 f2 = go.Figure()
                 for i, col in enumerate(cum.columns):
                     f2.add_trace(go.Scatter(x=cum.index, y=cum[col], name=col,
-                                            line=dict(width=3 if i == 0 else 2, color=None if i else "#E8590C")))
+                                            line=dict(width=3.5 if i == 0 else 2.5, color=(NAIVE_COLOR_DARK if is_dark() else NAIVE_COLOR_LIGHT) if i == 0 else None)))
                 f2.update_layout(template=plotly_template(), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=380, margin=dict(t=20, l=10, r=10, b=10), yaxis_title="Growth of 100",
-                                 legend=dict(orientation="h", y=-0.15), hovermode="x unified")
+                                 legend=dict(orientation="h", y=-0.15), hovermode="x unified", hoverlabel=hover_style(),
+                                 colorway=["#E8590C", "#2563EB", "#16A34A", "#9333EA"])
                 st.plotly_chart(f2, width="stretch", theme=None)
                 for c in ("Correlation", "Beta"):
                     stt[c] = stt[c].map(num)

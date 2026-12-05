@@ -116,3 +116,22 @@ def test_always_ten_with_diversity_and_peer_cap(tb):
     assert {"peer", "sector_etf", "thematic_etf", "broad_market", "blend"} <= types
     peers = [p for p in picks if p["type"] == "peer"]
     assert len(peers) <= 4 and len({p["industry"] for p in peers}) >= min(3, len(peers))
+
+
+@pytest.mark.parametrize("target", ["ARM", "ANTHROPIC", "NVDA"])
+@pytest.mark.parametrize("raw_kind", ["empty", "all_peers"])
+def test_every_holding_gets_index_fund_blend_and_stock(target, raw_kind):
+    """Both the fallback (empty raw) and a model answer made only of stocks must end up with
+    >=1 index fund (sector/broad ETF), >=1 blend and >=1 single stock among exactly 10 picks."""
+    box = ToolBox(target, resolve_info(target))
+    if len(box.pool()) < 10:
+        pytest.skip("price cache not warm")
+    raw = [] if raw_kind == "empty" else [
+        {"ticker": r["ticker"], "type": "peer", "reason": "x", "confidence": 0.9}
+        for r in box.rank_by_correlation() if r["type_tag"] == "peer"][:10]
+    picks, _, _ = run_enforce(box, raw)
+    types = [p["type"] for p in picks]
+    assert len(picks) == 10
+    assert "peer" in types, "no single stock"
+    assert "blend" in types, "no blended proxy"
+    assert any(t in ("sector_etf", "broad_market") for t in types), "no index fund"
