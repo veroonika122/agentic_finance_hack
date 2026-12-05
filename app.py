@@ -1,4 +1,4 @@
-"""ProxyPilot — Streamlit UI only. All logic lives in proxy/."""
+"""ProxyPilot AI — Streamlit UI only. All logic lives in proxy/."""
 import json
 from concurrent.futures import ThreadPoolExecutor
 
@@ -18,8 +18,16 @@ from proxy.universe import PRIVATE_COMPANIES, get_universe  # noqa: E402
 HYPO = "Hypothetical — includes proxy data"
 DEFAULT_W = {"SPY": 40.0, "NVDA": 25.0, "ARM": 20.0, "ANTHROPIC": 15.0}
 
-st.set_page_config(page_title="ProxyPilot", layout="wide")
+st.set_page_config(page_title="ProxyPilot AI", layout="wide")
 ss = st.session_state
+
+
+def plotly_template() -> str:
+    """Match Plotly to the active Streamlit theme; neutral template if the theme is unavailable."""
+    try:
+        return "plotly_dark" if st.context.theme.type == "dark" else "plotly_white"
+    except Exception:
+        return "simple_white"
 
 
 # ------------------------------------------------------------------ helpers
@@ -161,7 +169,7 @@ with st.sidebar:
     go_btn = st.button("Analyze portfolio", type="primary", width="stretch", disabled=not ok,
                        help="Finds holdings with less than 10 years of history and proposes proxies for them.")
 
-st.title("ProxyPilot")
+st.title("ProxyPilot AI")
 st.caption("Backtest a full 10 years even when some holdings are new or private: the AI proposes similar stand-ins (proxies), you decide.")
 st.markdown("**1 · Build portfolio** (sidebar)  →  **2 · Review proxies**  →  **3 · Results**")
 tab_main, tab_audit = st.tabs(["Portfolio", "Audit log"])
@@ -326,9 +334,9 @@ with tab_main:
         dict(count=5, label="5Y", step="year", stepmode="backward"),
         dict(count=10, label="10Y", step="year", stepmode="backward"),
         dict(label="Max", step="all")], y=1.02))
-    fig.update_layout(height=500, margin=dict(t=100, l=10, r=10, b=10), yaxis_title="Growth of $10,000",
+    fig.update_layout(template=plotly_template(), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=500, margin=dict(t=100, l=10, r=10, b=10), yaxis_title="Growth of $10,000",
                       legend=dict(orientation="h", y=-0.12), hovermode="x unified")
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", theme=None)
     if out["dropped_from_naive"]:
         st.caption("Truncated (naive) backtest drops holdings with no price data at all (" +
                    ", ".join(out["dropped_from_naive"]) + ") and renormalises weights.")
@@ -363,10 +371,10 @@ with tab_main:
                 f2 = go.Figure()
                 for i, col in enumerate(cum.columns):
                     f2.add_trace(go.Scatter(x=cum.index, y=cum[col], name=col,
-                                            line=dict(width=3 if i == 0 else 2, color="#F4EDE6" if i == 0 else None)))
-                f2.update_layout(height=380, margin=dict(t=20, l=10, r=10, b=10), yaxis_title="Growth of 100",
+                                            line=dict(width=3 if i == 0 else 2, color=None if i else "#E8590C")))
+                f2.update_layout(template=plotly_template(), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=380, margin=dict(t=20, l=10, r=10, b=10), yaxis_title="Growth of 100",
                                  legend=dict(orientation="h", y=-0.15), hovermode="x unified")
-                st.plotly_chart(f2, width="stretch")
+                st.plotly_chart(f2, width="stretch", theme=None)
                 for c in ("Correlation", "Beta"):
                     stt[c] = stt[c].map(num)
                 for c in ("Tracking error", "Total return"):

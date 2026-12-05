@@ -1,4 +1,4 @@
-# ProxyPilot — AI proxy picker for portfolio backtests
+# ProxyPilot AI — AI proxy picker for portfolio backtests
 
 ## What we're building (hackathon, demo video due 14:30, final deadline 16:30)
 A tool for **portfolio managers at wealth management firms**. A PM enters a portfolio

@@ -1,6 +1,6 @@
-[theme]
-base = "dark"
+# No forced base: Streamlit follows the user's system setting (⋮ menu → Settings → Theme: System / Light / Dark).
+[theme.light]
 primaryColor = "#E8590C"
-backgroundColor = "#14110F"
-secondaryBackgroundColor = "#221C18"
-textColor = "#F4EDE6"
+
+[theme.dark]
+primaryColor = "#E8590C"

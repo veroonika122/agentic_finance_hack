@@ -1,4 +1,4 @@
-# HANDOFF — ProxyPilot (hackathon: demo video 14:30, final 16:30)
+# HANDOFF — ProxyPilot AI (hackathon: demo video 14:30, final 16:30)
 
 ## 1. Project and demo story
 PMs enter a portfolio. Holdings lacking 10y history (ARM = 2023 IPO, Anthropic = private) get
