@@ -46,15 +46,30 @@ Not built: `proxy/validate.py` (5-year holdout confidence score — a core CLAUD
   `proxy_decisions` (run_id, target, step, kind, name, ts, data), plus a leftover `healthcheck`.
 - Splice RETURNS never prices; monthly total returns; current partial month dropped.
 
+## 3b. Session update (Linux Coder workspace, not the Mac)
+Run here: `.venv/bin/python` (3.14), env vars come from the workspace (MONGODB_URI, YDC_API_KEY); no `.env` needed.
+- **Data**: `scripts/warm_cache.py` ran fine (Yahoo reachable): 155 parquet files in `data/cache/` (gitignored, re-run on a new machine);
+  only ANTHROPIC has no data. It now also mirrors monthly returns to Mongo `proxypilot.prices` (`--mirror-only` skips Yahoo).
+- **LLM**: `agent.py` uses Coder AI Bridge when `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` are set (or `ANTHROPIC_API_KEY`);
+  model override via `ANTHROPIC_MODEL`. Not verified live: neither is set in this workspace, so every run here used the
+  automatic fallback. Fallback picks get reasons from stats + a You.com snippet (`enrich_reasons`), never empty.
+- **You.com**: `tools.py:web_research` now calls `GET https://api.you.com/v1/search` (header `X-API-Key`, parses `results.web[]`); verified live
+  ("Anthropic competitors" -> 200). URLs show under "Sources:" per proxy in the UI.
+- **UI (`app.py`)**: sidebar multiselect over the Mongo universe + "Add a ticker not in the list" (ANTHROPIC preloaded), editable weights table
+  (must be 100%, Equal weight / Normalize buttons); deterministic toggle removed. "None None None" bug = Streamlit magic rendering the bare
+  `infos.__setitem__(...)` / `unresolved.append(...)` expression; fixed, and all optional fields go through `txt()`.
+  Agent trace now only in the collapsed expander "How the agent decided". Per holding: top-10 table (click a row = active proxy),
+  "Edit proxy / build a blend (1-3 tickers)" editor (swap ticker, change weights, live corr/TE/beta, warns on other sector or leg >80%, blocks if weights != 100%),
+  Plotly range buttons (1M 6M YTD 1Y 5Y 10Y Max), and a "Compare proxies" section (holding vs up to 3 proxies/blends over the overlap).
+- **PM overrides** are logged to `proxy_decisions` as kind `pm_override`, name "PM override", data `{field, old, new, note}` (`audit.log_override`).
+- New: `proxy/manual.py` (evaluate/compare), blend ids `BLEND:A@0.5000+B@0.3000+C@0.2000` (old `BLEND:A+B:w` still parsed; `tools.parse_legs`).
+- Tests: 22 pass (`tests/test_manual.py` added). App verified headless with Streamlit AppTest (no exceptions, ANTHROPIC + ARM flow).
+- Not done/unverified: `proxy/validate.py` holdout score; chart/range buttons not eyeballed in a browser; table row-click and blend-editor
+  buttons are not covered by AppTest; Y axis does not rescale to the selected range.
+
 ## 4. Known issues and gaps
-- **`ANTHROPIC_API_KEY` in `.env` is a 10-char placeholder (`sk-ant-...`)** -> 401. The live agent has never
-  run; every run currently falls back (`mode: fallback`). Get a real key first; then test ARM and ANTHROPIC.
-- **You.com**: the key works, but `tools.py:web_research` still calls the OLD endpoint
-  `https://api.ydc-index.io/search` and parses `hits`. Switch to `GET https://api.you.com/v1/search`
-  with header `X-API-Key`, and adapt response parsing (check the actual JSON shape). It currently
-  degrades silently to empty results.
-- **Prices are not stored in MongoDB**, only parquet in `data/cache/` (gitignored). The sponsor story is
-  weaker without it; optional: mirror monthly returns into a `prices` collection.
+- **The live Claude agent has never run** (no key; AI Bridge may return 502 = admin issue). Every run falls back (`mode: fallback`).
+- Prices: parquet cache is the source of truth; Mongo `prices` is only a mirror of monthly returns.
 - Mongo `proxy_decisions` gets one insert per step (~0.1s each); fine for now.
 - Reasons for fallback/backfilled picks are templated text, not LLM prose.
 - Anthropic's sector/industry are hardcoded presets (Technology / Software - Infrastructure).
