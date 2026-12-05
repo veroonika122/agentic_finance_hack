@@ -1,0 +1,48 @@
+# ProxyPilot — AI proxy picker for portfolio backtests
+
+## What we're building (hackathon, demo video due 14:30, final deadline 16:30)
+A tool for **portfolio managers at wealth management firms**. A PM enters a portfolio
+(tickers + weights). Some holdings don't have 10 years of history (recent IPOs like ARM,
+private companies like Anthropic, new ETFs). Today, tools either cut the backtest down to
+the shortest history or the PM picks proxies by hand. Our tool:
+
+1. Detects which holdings are missing history in the 10-year window.
+2. An AI agent proposes the top 10 ranked proxies per holding, **same industry only**,
+   each with a one-line explanation. It defaults to proxy #1.
+3. The PM can review and switch to any other proxy.
+4. Shows a chart: **naive (truncated) backtest vs. proxied 10-year backtest**, with the
+   proxied periods shaded.
+5. Validation: hide the first 5 years of a stock with full history, rebuild them with the
+   chosen proxy, and report correlation and tracking error as a confidence score.
+
+Stretch goal (only if time allows): blend 2 proxies with regression weights.
+
+## Stack (keep it simple — no new frameworks)
+- Python 3.11, Streamlit for the UI, Plotly for charts
+- yfinance for prices (use `auto_adjust=True` so returns include dividends and splits)
+- Anthropic Python SDK for the agent (model: `claude-sonnet-5-5`; key in env var `ANTHROPIC_API_KEY`)
+- Cache every downloaded price series to `data/cache/*.parquet` so the demo never waits on
+  or gets rate-limited by Yahoo
+
+## File layout
+- `app.py` — Streamlit UI only, no business logic
+- `proxy/data.py` — price download + cache, monthly total returns, history start date
+- `proxy/universe.py` — candidate universe: a CSV of ~150 liquid US stocks and sector/thematic ETFs with sector and industry (`data/universe.csv`)
+- `proxy/candidates.py` — filter the universe to the same sector/industry, keep only those with ≥10y history, compute stats over the overlap (correlation, tracking error, beta)
+- `proxy/agent.py` — Claude call: given the target + candidate stats, return JSON with the top 10 ranked proxies + reasons. **Deterministic fallback ranking (by correlation) if the API fails or no key is set.**
+- `proxy/backtest.py` — splice proxy returns before inception (splice RETURNS, never prices), portfolio returns with monthly rebalance, metrics (CAGR, volatility, max drawdown, Sharpe)
+- `proxy/validate.py` — holdout test
+- `tests/` — a few pytest checks on splicing and metrics
+
+## Rules
+- Monthly returns throughout. Total returns, not raw prices.
+- Proxies must share the target's sector (hard filter), and preferably its industry.
+- Private companies (no price data at all, e.g. Anthropic): there's no overlap to compute
+  correlation, so the agent ranks on business similarity alone and says so in the
+  explanation. Mark these as low-confidence.
+- Every chart showing proxied data must shade the proxied region and carry the label
+  "Hypothetical — includes proxy data".
+- The demo must work offline from the cache. Run `python scripts/warm_cache.py` before recording.
+
+## Demo portfolio
+40% SPY, 25% NVDA, 20% ARM (IPO Sept 2023), 15% Anthropic (private)
