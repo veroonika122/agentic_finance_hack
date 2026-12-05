@@ -114,9 +114,11 @@ def set_active(t: str, run_id: str, new: str, note: str = ""):
 
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
-    st.header("Portfolio")
+    st.header("1 · Build portfolio")
+    st.caption("Search a holding, then set how much of the portfolio each one is.")
     options = sorted(set(universe_rows()) | set(ss.custom))
-    st.multiselect("Search holdings (ticker or name)", options, format_func=label, key="sel")
+    st.multiselect("Holdings (search by ticker or name)", options, format_func=label, key="sel",
+                   help="Type to search the universe. Private companies like ANTHROPIC can be added below.")
     with st.expander("Add a ticker not in the list"):
         st.text_input("Ticker (e.g. ANTHROPIC)", key="new_t")
         nt = txt(ss.get("new_t")).upper()
@@ -156,10 +158,12 @@ with st.sidebar:
     b1, b2 = st.columns(2)
     b1.button("Equal weight", on_click=equal_weights, disabled=not sel, width="stretch")
     b2.button("Normalize to 100%", on_click=normalize_weights, disabled=not sel or total <= 0, width="stretch")
-    go_btn = st.button("Analyze portfolio", type="primary", width="stretch", disabled=not ok)
+    go_btn = st.button("Analyze portfolio", type="primary", width="stretch", disabled=not ok,
+                       help="Finds holdings with less than 10 years of history and proposes proxies for them.")
 
 st.title("ProxyPilot")
-st.caption("AI proxy picker for portfolio backtests — fills missing history with reviewed, guard-railed proxies.")
+st.caption("Backtest a full 10 years even when some holdings are new or private: the AI proposes similar stand-ins (proxies), you decide.")
+st.markdown("**1 · Build portfolio** (sidebar)  →  **2 · Review proxies**  →  **3 · Results**")
 tab_main, tab_audit = st.tabs(["Portfolio", "Audit log"])
 
 # ------------------------------------------------------------------ analysis
@@ -180,14 +184,15 @@ with tab_main:
 
     A = ss.get("analysis")
     if not A:
-        st.info("Pick holdings in the sidebar, set weights to 100%, and click **Analyze portfolio**.")
+        st.info("Step 1: pick your holdings in the sidebar and set weights to 100%. Then click **Analyze portfolio**.")
         st.stop()
 
     W, runs = A["weights"], A["runs"]
     total_w = sum(W.values())
 
     # ---- 1. missing history
-    st.subheader("1 · Missing history")
+    st.subheader("2 · Review proxies")
+    st.markdown("**Which holdings are missing history?**")
     rows = []
     for t, w in W.items():
         s, r = hist_start(t), own_returns(t)
@@ -199,7 +204,7 @@ with tab_main:
     st.caption(f"Backtest window: {window_start().date()} → today (10 years, monthly total returns).")
 
     # ---- 2. review proxies
-    st.subheader("2 · Review proxies")
+    st.markdown("**Choose a stand-in for each one**")
     if not runs:
         st.success("Every holding has a full 10-year history — nothing to proxy.")
     for t, res in runs.items():
@@ -217,7 +222,7 @@ with tab_main:
                 "Type": txt(q["type"]).replace("_", " "), "Confidence": q["confidence"],
                 "Corr": q["correlation"], "Track. err.": q["tracking_error"],
                 "Reason": txt(q["reason"])} for q in picks])
-            st.caption("Top 10 proposed proxies — click a row to make it the active proxy.")
+            st.caption("10 proposed proxies, best first. Click a row to use it; the results below update at once.")
             ev = st.dataframe(tbl, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                               key=f"tbl_{t}_{ss.ver[t]}",
                               column_config={"Confidence": st.column_config.NumberColumn(format="percent"),
@@ -235,10 +240,10 @@ with tab_main:
                 if txt(cur["reason"]):
                     st.write(cur["reason"])
                 m = st.columns(5)
-                m[0].metric("Confidence", pct(cur["confidence"], 0))
-                m[1].metric("Correlation", num(cur["correlation"]))
-                m[2].metric("Tracking error", pct(cur["tracking_error"]))
-                m[3].metric("Beta", num(cur["beta"]))
+                m[0].metric("Confidence", pct(cur["confidence"], 0), help="How much evidence supports this proxy. Low = please review.")
+                m[1].metric("Correlation", num(cur["correlation"]), help="1.0 = moves exactly with the holding; 0 = unrelated.")
+                m[2].metric("Tracking error", pct(cur["tracking_error"]), help="How far the proxy's returns stray from the real holding's (lower is better).")
+                m[3].metric("Beta", num(cur["beta"]), help="1.5 = tends to move 50% more than the proxy.")
                 m[4].metric("Overlap (months)", cur["overlap_months"])
                 if cur["needs_pm_review"]:
                     st.warning("Needs PM review — low confidence or no price overlap to validate against.")
@@ -278,7 +283,7 @@ with tab_main:
                     st.rerun()
 
     # ---- 3. backtest
-    st.subheader("3 · Naive vs proxied backtest")
+    st.subheader("3 · Results")
     idx = window_index()
     raw = {t: own_returns(t) for t in W}
     proxies = {t: proxy_returns(ss.active[t]) for t in runs if t in ss.active}
@@ -290,6 +295,14 @@ with tab_main:
         start = pd.Series([10_000.0], index=[r.index[0] - pd.offsets.MonthEnd(1)])
         return pd.concat([start, g])
 
+    pm = bt.metrics(prox)
+    k = st.columns(4)
+    k[0].metric("CAGR (10y, proxied)", pct(pm["cagr"]), help="Compound annual growth rate of the full 10-year backtest.")
+    k[1].metric("Volatility", pct(pm["volatility"]), help="Annualised standard deviation of monthly returns.")
+    k[2].metric("Max drawdown", pct(pm["max_drawdown"]), help="Worst peak-to-trough fall.")
+    k[3].metric("History proxied", pct(float(share.mean()) if len(share) else float("nan"), 0),
+                help="Average share of the portfolio, over the 10 years, that is filled with proxy returns.")
+    st.warning(f"**{HYPO}** — shaded areas of the chart are periods filled with proxy returns, not real history.")
     fig = go.Figure()
     if len(prox):
         runs_ = (share.round(2) != share.round(2).shift()).cumsum()
@@ -298,10 +311,10 @@ with tab_main:
                 fig.add_vrect(x0=seg.index[0] - pd.offsets.MonthEnd(1), x1=seg.index[-1],
                               fillcolor="#f59e0b", opacity=0.10 + 0.30 * float(seg.iloc[0]), line_width=0, layer="below")
         g = growth(prox)
-        fig.add_trace(go.Scatter(x=g.index, y=g, name=f"Proxied 10y ({HYPO})", line=dict(color="#2563eb", width=2.5)))
+        fig.add_trace(go.Scatter(x=g.index, y=g, name=f"Proxied 10y ({HYPO})", line=dict(color="#E8590C", width=2.5)))
     if len(naive):
         g = growth(naive)
-        fig.add_trace(go.Scatter(x=g.index, y=g, name="Naive (truncated)", line=dict(color="#64748b", width=2, dash="dot")))
+        fig.add_trace(go.Scatter(x=g.index, y=g, name="Naive (truncated)", line=dict(color="#9CA3AF", width=2, dash="dot")))
     fig.add_annotation(xref="paper", yref="paper", x=0, y=1.22, showarrow=False, xanchor="left",
                        text=f"<b>{HYPO}</b> — shaded = proxied period (darker = more of the portfolio proxied)",
                        font=dict(color="#b45309", size=13))
@@ -317,7 +330,7 @@ with tab_main:
                       legend=dict(orientation="h", y=-0.12), hovermode="x unified")
     st.plotly_chart(fig, width="stretch")
     if out["dropped_from_naive"]:
-        st.caption("Naive backtest drops holdings with no price data at all (" +
+        st.caption("Truncated (naive) backtest drops holdings with no price data at all (" +
                    ", ".join(out["dropped_from_naive"]) + ") and renormalises weights.")
 
     mt = pd.DataFrame({"Naive (truncated)": bt.metrics(naive), f"Proxied ({HYPO})": bt.metrics(prox)}).T
@@ -329,7 +342,7 @@ with tab_main:
                                     "sharpe": "Sharpe (rf=0)"}), width="stretch")
 
     # ---- 4. comparison tool
-    st.subheader("4 · Compare proxies against a holding")
+    st.markdown("**Optional: compare proxies against a real holding**")
     cands = [t for t in W if not own_returns(t).empty]
     if not cands:
         st.caption("No holding with price history to compare against.")
@@ -350,7 +363,7 @@ with tab_main:
                 f2 = go.Figure()
                 for i, col in enumerate(cum.columns):
                     f2.add_trace(go.Scatter(x=cum.index, y=cum[col], name=col,
-                                            line=dict(width=3 if i == 0 else 2, color="#111827" if i == 0 else None)))
+                                            line=dict(width=3 if i == 0 else 2, color="#F4EDE6" if i == 0 else None)))
                 f2.update_layout(height=380, margin=dict(t=20, l=10, r=10, b=10), yaxis_title="Growth of 100",
                                  legend=dict(orientation="h", y=-0.15), hovermode="x unified")
                 st.plotly_chart(f2, width="stretch")
