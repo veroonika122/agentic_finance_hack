@@ -4,6 +4,8 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
+from proxy.universe import PRIVATE_COMPANIES
+
 CACHE_DIR = Path("data/cache")
 WINDOW_YEARS = 10
 
@@ -18,7 +20,7 @@ def get_prices(ticker: str, refresh: bool = False, offline: bool = False) -> pd.
     path = _cache_path(ticker)
     if path.exists() and not refresh:
         return pd.read_parquet(path)["close"]
-    if offline:
+    if offline or ticker.upper() in PRIVATE_COMPANIES:  # private: never hit Yahoo
         return pd.Series(dtype=float, name="close")
     try:
         df = yf.download(ticker, period="max", auto_adjust=True, progress=False)

@@ -37,10 +37,10 @@ def fmt_pct(x):
 # ------------------------------------------------------------------ sidebar
 with st.sidebar:
     st.header("Portfolio")
-    pf = st.data_editor(DEFAULT, num_rows="dynamic", use_container_width=True, hide_index=True)
+    pf = st.data_editor(DEFAULT, num_rows="dynamic", width="stretch", hide_index=True)
     force_fb = st.toggle("Deterministic ranking only (no LLM)", value=False,
                          help="Skips the Claude agent; ranks by correlation. Guardrails still apply.")
-    go_btn = st.button("Analyze portfolio", type="primary", use_container_width=True)
+    go_btn = st.button("Analyze portfolio", type="primary", width="stretch")
 
 st.title("ProxyPilot")
 st.caption("AI proxy picker for portfolio backtests — fills missing history with reviewed, guard-railed proxies.")
@@ -100,7 +100,7 @@ with tab_main:
                   f"Partial — starts {s.date()}" if t in runs else "Full 10y history")
         rows.append({"Ticker": t, "Weight": f"{w / total:.0%}", "History starts": "—" if s is None else str(s.date()),
                      "Months of returns": len(r), "Status": status})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     st.caption(f"Backtest window: {ws.date()} → today (10 years, monthly total returns).")
 
     # ---- proxy review per holding
@@ -142,7 +142,7 @@ with tab_main:
                 st.dataframe(pd.DataFrame([{
                     "Rank": q["rank"], "Proxy": q["name"], "Type": q["type"], "Confidence": q["confidence"],
                     "Review": "⚠ needs PM review" if q["needs_pm_review"] else "", "Origin": q["origin"],
-                    "Reason": q["reason"]} for q in picks]), hide_index=True, use_container_width=True)
+                    "Reason": q["reason"]} for q in picks]), hide_index=True, width="stretch")
             with st.expander("Agent trace"):
                 for s in res["trace"]:
                     d = s["data"]
@@ -190,7 +190,7 @@ with tab_main:
                        font=dict(color="#b45309", size=13))
     fig.update_layout(height=460, margin=dict(t=70, l=10, r=10, b=10), yaxis_title="Growth of $10,000",
                       legend=dict(orientation="h", y=-0.12), hovermode="x unified")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     if out["dropped_from_naive"]:
         st.caption("Naive backtest drops holdings with no price data at all (" +
                    ", ".join(out["dropped_from_naive"]) + ") and renormalises weights.")
@@ -201,7 +201,7 @@ with tab_main:
         mt[c] = mt[c].map(fmt_pct)
     mt["sharpe"] = mt["sharpe"].map(lambda x: "—" if pd.isna(x) else f"{x:.2f}")
     st.dataframe(mt.rename(columns={"cagr": "CAGR", "volatility": "Volatility", "max_drawdown": "Max drawdown",
-                                    "sharpe": "Sharpe (rf=0)"}), use_container_width=True)
+                                    "sharpe": "Sharpe (rf=0)"}), width="stretch")
 
 # ------------------------------------------------------------------ audit log
 with tab_audit:
@@ -219,8 +219,8 @@ with tab_audit:
         log["data"] = log["data"].map(lambda d: json.dumps(d, default=str)[:400])
         runs_tbl = (log.groupby("run_id").agg(target=("target", "first"), started=("ts", "min"), steps=("step", "count"))
                     .sort_values("started", ascending=False).reset_index())
-        st.dataframe(runs_tbl, hide_index=True, use_container_width=True)
+        st.dataframe(runs_tbl, hide_index=True, width="stretch")
         rid = st.selectbox("Inspect run", runs_tbl["run_id"])
         kinds = st.multiselect("Step kinds", sorted(log["kind"].unique()), default=sorted(log["kind"].unique()))
         sel = log[(log["run_id"] == rid) & log["kind"].isin(kinds)].sort_values("step")
-        st.dataframe(sel[["step", "kind", "name", "data", "ts"]], hide_index=True, use_container_width=True)
+        st.dataframe(sel[["step", "kind", "name", "data", "ts"]], hide_index=True, width="stretch")
