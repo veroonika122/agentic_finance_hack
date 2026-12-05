@@ -67,6 +67,14 @@ Run here: `.venv/bin/python` (3.14), env vars come from the workspace (MONGODB_U
 - Not done/unverified: `proxy/validate.py` holdout score; chart/range buttons not eyeballed in a browser; table row-click and blend-editor
   buttons are not covered by AppTest; Y axis does not rescale to the selected range.
 
+## 3c. Final pre-recording changes (tag `demo-safe` = state before these)
+- `guardrails.py`: always exactly 10 proposals (fill order: more blends of top picks, near-duplicates allowed, labeled out-of-sector ETFs);
+  one of each of peer/sector_etf/thematic_etf/broad_market/blend; max 4 peers, spread across sub-industries first.
+- `app.py`: selecting a proxy row reruns at once (chart updates); weights auto-rebalance when a ticker is added/removed, calm blue hint if manual
+  weights != 100; "How the agent decided" expander, "Review" and "Active" (the moving dot) columns removed; dark orange theme
+  (`.streamlit/config.toml`), steps 1 Build portfolio / 2 Review proxies / 3 Results, metric cards, visible "Hypothetical" banner.
+- Rollback: `git checkout demo-safe`.
+
 ## 4. Known issues and gaps
 - **The live Claude agent has never run** (no key; AI Bridge may return 502 = admin issue). Every run falls back (`mode: fallback`).
 - Prices: parquet cache is the source of truth; Mongo `prices` is only a mirror of monthly returns.
