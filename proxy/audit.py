@@ -35,3 +35,9 @@ def read_log(limit: int = 1000) -> pd.DataFrame:
     from proxy.db import get_db
     rows = list(get_db()[COLLECTION].find({}, {"_id": 0}).sort("ts", -1).limit(limit))
     return pd.DataFrame(rows)
+
+
+def log_override(run_id: str, target: str, step: int, field: str, old, new, note: str = "") -> dict:
+    """Record a PM change (active proxy, swapped ticker, blend weights) with old and new values."""
+    return log_step(run_id or "manual", target, step, "pm_override", "PM override",
+                    {"field": field, "old": old, "new": new, "note": note})

@@ -37,17 +37,34 @@ def parse_blend(pid: str) -> tuple[str, str, float]:
     return a, b, float(w)
 
 
+def parse_legs(pid: str) -> list[tuple[str, float]]:
+    """Legs of a proxy id. Plain ticker -> [(t, 1.0)]. Agent blend `BLEND:A+B:w` or
+    PM blend `BLEND:A@0.5+B@0.3+C@0.2` -> [(ticker, weight), ...]."""
+    if not pid.startswith("BLEND:"):
+        return [(pid, 1.0)]
+    if pid.count(":") == 2:
+        a, b, w = parse_blend(pid)
+        return [(a, w), (b, 1 - w)]
+    return [(t, float(w)) for t, w in (leg.split("@") for leg in pid.split(":", 1)[1].split("+"))]
+
+
+def make_proxy_id(legs: list[tuple[str, float]]) -> str:
+    """Single ticker for one leg, else a PM blend id. Weights are fractions summing to 1."""
+    if len(legs) == 1:
+        return legs[0][0]
+    return "BLEND:" + "+".join(f"{t}@{w:.4f}" for t, w in legs)
+
+
 def blend_name(pid: str) -> str:
-    a, b, w = parse_blend(pid)
-    return f"{w:.0%} {a} + {1 - w:.0%} {b}"
+    return " + ".join(f"{w:.0%} {t}" for t, w in parse_legs(pid))
 
 
 def proxy_returns(pid: str) -> pd.Series:
-    """Monthly returns of a single ticker or a BLEND:A+B:w proxy (monthly rebalanced)."""
+    """Monthly returns of a single ticker or a blend proxy (monthly rebalanced)."""
     if pid.startswith("BLEND:"):
-        a, b, w = parse_blend(pid)
-        df = pd.concat([monthly_returns(a), monthly_returns(b)], axis=1, join="inner").dropna()
-        out = w * df.iloc[:, 0] + (1 - w) * df.iloc[:, 1]
+        legs = parse_legs(pid)
+        df = pd.concat([monthly_returns(t) for t, _ in legs], axis=1, join="inner").dropna()
+        out = sum(w * df.iloc[:, i] for i, (_, w) in enumerate(legs)) if len(df) else pd.Series(dtype=float)
     else:
         out = monthly_returns(pid)
     out.name = pid
@@ -64,6 +81,7 @@ class ToolBox:
         self.target_ret = monthly_returns(target)
         self.private = self.target_ret.empty
         self.research_urls: set[str] = set()
+        self.research_hits: dict[str, list[dict]] = {}
         self._pool: dict[str, dict] | None = None
         self._stats: dict[str, dict] = {}
 
@@ -153,18 +171,24 @@ class ToolBox:
         return out
 
     def web_research(self, query: str) -> dict:
-        """You.com search. Stub: returns empty results (never raises) if the key/API fails."""
+        """You.com search (GET /v1/search). Never raises: empty results on any failure."""
         key = os.environ.get("YDC_API_KEY")
         if not key:
             return {"results": [], "note": "web_research unavailable (no YDC_API_KEY)"}
+        if query in self.research_hits:
+            return {"results": self.research_hits[query]}
         try:
-            r = requests.get("https://api.ydc-index.io/search", params={"query": query},
+            r = requests.get("https://api.you.com/v1/search", params={"query": query},
                              headers={"X-API-Key": key}, timeout=8)
             r.raise_for_status()
-            hits = r.json().get("hits", [])[:5]
-            res = [{"title": h.get("title"), "url": h.get("url"),
-                    "snippet": (h.get("description") or " ".join(h.get("snippets", [])))[:300]} for h in hits]
-            self.research_urls.update(x["url"] for x in res if x["url"])
+            hits = (r.json().get("results") or {}).get("web") or []
+            res = []
+            for h in hits[:5]:
+                snip = h.get("description") or " ".join(h.get("snippets") or [])
+                if h.get("url"):
+                    res.append({"title": h.get("title") or h["url"], "url": h["url"], "snippet": snip[:300]})
+            self.research_urls.update(x["url"] for x in res)
+            self.research_hits[query] = res
             return {"results": res}
         except Exception as e:
             return {"results": [], "note": f"web_research unavailable ({type(e).__name__})"}

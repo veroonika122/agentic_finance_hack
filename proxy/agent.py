@@ -12,7 +12,7 @@ from proxy.tools import TOOL_SCHEMAS, ToolBox
 
 load_dotenv(".env")
 
-MODEL = "claude-sonnet-5-5"
+MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 MAX_TURNS = 12
 
 SYSTEM = """You are a quantitative research agent helping a portfolio manager backfill missing price history.
@@ -37,7 +37,59 @@ def _summ(x, n=300):
     return s if len(s) <= n else s[:n] + "…"
 
 
-def run_agent(target: str, info: dict, force_fallback: bool = False) -> dict:
+def llm_configured() -> bool:
+    """Direct API key, or Coder AI Bridge (ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN)."""
+    return bool(os.environ.get("ANTHROPIC_API_KEY")
+                or (os.environ.get("ANTHROPIC_BASE_URL") and os.environ.get("ANTHROPIC_AUTH_TOKEN")))
+
+
+def make_client():
+    import anthropic
+    base, token = os.environ.get("ANTHROPIC_BASE_URL"), os.environ.get("ANTHROPIC_AUTH_TOKEN")
+    if base and token and not os.environ.get("ANTHROPIC_API_KEY"):
+        return anthropic.Anthropic(base_url=base, auth_token=token)
+    return anthropic.Anthropic()
+
+
+def _stats_reason(p: dict) -> str:
+    where = ("broad-market fallback, outside sector" if p["type"] == "broad_market"
+             else "same industry" if p.get("same_industry") else "same sector")
+    kind = p["type"].replace("_", " ")
+    if p.get("correlation") is not None:
+        return (f"{p['name']} ({kind}, {where}): correlation {p['correlation']:.2f}, tracking error "
+                f"{p['tracking_error']:.0%} over {p['overlap_months']} months.")
+    return f"{p['name']} ({kind}, {where}): ranked on business similarity only; no price overlap."
+
+
+def _first_sentence(s: str, n: int = 170) -> str:
+    s = " ".join((s or "").split())
+    cut = s.find(". ")
+    s = s[: cut + 1] if 0 < cut < n else s
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def enrich_reasons(tb: ToolBox, picks: list[dict], log) -> None:
+    """Fallback/backfilled picks get a reason written from the stats plus a You.com snippet
+    (sources = URLs actually returned). Any pick with an empty reason gets at least the stats text."""
+    from concurrent.futures import ThreadPoolExecutor
+    todo = [p for p in picks if p["type"] != "blend" and (p["origin"] != "agent" or not p["reason"])]
+    queries = {p["ticker"]: f"{p['name']} {p.get('industry') or ''} company business overview" for p in todo}
+    if queries:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            list(ex.map(tb.web_research, queries.values()))
+        log("research", "reason_snippets", {"queries": len(queries), "purpose": "You.com snippets for fallback/backfilled reasons"})
+    for p in picks:
+        if p["origin"] != "agent" or not p["reason"]:
+            hits = tb.research_hits.get(queries.get(p["ticker"], ""), [])
+            base = _stats_reason(p)
+            if hits and hits[0]["snippet"]:
+                p["reason"] = f"{base} Web: {_first_sentence(hits[0]['snippet'])}"
+                p["sources"] = [hits[0]["url"]] + list(p["sources"])
+            else:
+                p["reason"] = base
+
+
+def run_agent(target: str, info: dict) -> dict:
     run_id = audit.new_run_id()
     trace: list[dict] = []
 
@@ -48,17 +100,17 @@ def run_agent(target: str, info: dict, force_fallback: bool = False) -> dict:
     tb = ToolBox(target, info)
     raw, mode = None, "fallback"
 
-    if not force_fallback and os.environ.get("ANTHROPIC_API_KEY"):
+    if llm_configured():
         try:
             raw = _agent_loop(tb, target, info, log)
             mode = "agent"
         except Exception as e:
             log("error", "agent_failed", {"error": f"{type(e).__name__}: {e}"[:300]})
-    elif not force_fallback:
+    else:
         log("error", "no_api_key", {})
 
     if raw is None:
-        log("fallback", "deterministic_ranking", {"reason": "forced" if force_fallback else "agent unavailable"})
+        log("fallback", "deterministic_ranking", {"reason": "agent unavailable"})
         raw = [{"ticker": r["ticker"], "type": r["type_tag"], "reason": None, "confidence": None}
                for r in tb.rank_by_correlation()]
         from proxy.guardrails import _auto_reason
@@ -67,6 +119,12 @@ def run_agent(target: str, info: dict, force_fallback: bool = False) -> dict:
             p["reason"] = _auto_reason(tb, by[p["ticker"]])
 
     picks, warnings = enforce(tb, raw, log, origin=mode)
+    try:
+        enrich_reasons(tb, picks, log)
+    except Exception as e:  # reasons are cosmetic; never break a run
+        log("error", "enrich_failed", {"error": f"{type(e).__name__}: {e}"[:200]})
+    for p in picks:
+        p["reason"] = p["reason"] or _stats_reason(p)
     log("final", "top10", {"mode": mode, "warnings": warnings,
                            "picks": [{k: p[k] for k in ("rank", "ticker", "type", "confidence", "needs_pm_review", "origin")}
                                      for p in picks]})
@@ -75,8 +133,7 @@ def run_agent(target: str, info: dict, force_fallback: bool = False) -> dict:
 
 
 def _agent_loop(tb: ToolBox, target: str, info: dict, log) -> list[dict]:
-    import anthropic
-    client = anthropic.Anthropic()
+    client = make_client()
     msgs = [{"role": "user", "content":
              f"Target: {target} — {info.get('name')} | sector: {info['sector']} | industry: {info['industry']}\n"
              f"Description: {info.get('description')}\n"
