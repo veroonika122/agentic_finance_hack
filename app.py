@@ -129,6 +129,17 @@ with st.sidebar:
         st.button("Add to portfolio", on_click=add_ticker, disabled=not nt)
 
     sel = list(ss.sel)
+    if sel != ss.get("prev_sel", sel):  # ticker added/removed: rebalance silently so the sum stays 100%
+        keep = {t: ss.weights.get(t, 0.0) for t in sel if t in ss.get("prev_sel", [])}
+        new = [t for t in sel if t not in keep]
+        share = 100.0 / len(sel)
+        scale = (100.0 - share * len(new)) / (sum(keep.values()) or 1.0) if keep else 0.0
+        ss.weights = {t: round(keep[t] * scale if t in keep else share, 2) for t in sel}
+        if keep:
+            drift = round(100.0 - sum(ss.weights.values()), 2)
+            ss.weights[sel[-1] if sel[-1] in keep else next(iter(keep))] += drift
+        ss.wver += 1
+    ss.prev_sel = list(sel)
     wdf = pd.DataFrame({"Ticker": sel, "Weight %": [float(ss.weights.get(t, 0.0)) for t in sel]})
     ed = st.data_editor(wdf, key=f"wt_{ss.wver}_{'|'.join(sel)}", hide_index=True, disabled=["Ticker"],
                         width="stretch",
@@ -138,7 +149,10 @@ with st.sidebar:
         ss.weights[t] = 0.0 if pd.isna(w) else float(w)
     total = float(ed["Weight %"].fillna(0).sum())
     ok = bool(sel) and abs(total - 100) < 0.05
-    (st.success if ok else st.error)(f"Total weight: {total:.1f}%" + ("" if ok else " — must be 100%"))
+    if ok:
+        st.caption(f"Total weight: {total:.1f}%")
+    elif sel:
+        st.info(f"Weights add up to {total:.1f}%. Use “Normalize to 100%” or adjust them to reach 100% before analyzing.")
     b1, b2 = st.columns(2)
     b1.button("Equal weight", on_click=equal_weights, disabled=not sel, width="stretch")
     b2.button("Normalize to 100%", on_click=normalize_weights, disabled=not sel or total <= 0, width="stretch")
@@ -199,10 +213,10 @@ with tab_main:
             ss.ver.setdefault(t, 0)
             act = ss.active[t]
             tbl = pd.DataFrame([{
-                "Active": "●" if q["ticker"] == act else "", "Rank": q["rank"], "Proxy": txt(q["name"], q["ticker"]),
+                "Rank": q["rank"], "Proxy": txt(q["name"], q["ticker"]),
                 "Type": txt(q["type"]).replace("_", " "), "Confidence": q["confidence"],
                 "Corr": q["correlation"], "Track. err.": q["tracking_error"],
-                "Review": "⚠ review" if q["needs_pm_review"] else "", "Reason": txt(q["reason"])} for q in picks])
+                "Reason": txt(q["reason"])} for q in picks])
             st.caption("Top 10 proposed proxies — click a row to make it the active proxy.")
             ev = st.dataframe(tbl, hide_index=True, width="stretch", on_select="rerun", selection_mode="single-row",
                               key=f"tbl_{t}_{ss.ver[t]}",
@@ -213,7 +227,7 @@ with tab_main:
             if sel_rows and sel_rows[0] != ss.last_sel.get(t):
                 ss.last_sel[t] = sel_rows[0]
                 set_active(t, res["run_id"], picks[sel_rows[0]]["ticker"], "selected from proposed table")
-                act = ss.active[t]
+                st.rerun()
 
             cur = next((q for q in picks if q["ticker"] == act), None)
             st.markdown(f"**Active proxy:** {pname(act, picks)}")
@@ -262,23 +276,6 @@ with tab_main:
                     ss.ver[t] += 1
                     ss.last_sel[t] = None
                     st.rerun()
-
-            with st.expander("How the agent decided"):
-                for s in res["trace"]:
-                    d = s["data"]
-                    if s["kind"] == "tool_call":
-                        st.markdown(f"**→ tool call** `{s['name']}` `{json.dumps(d.get('input', {}))[:200]}`")
-                    elif s["kind"] == "tool_result":
-                        st.caption(f"← result: {txt(d.get('summary'))[:220]}")
-                    elif s["kind"] == "guardrail":
-                        st.markdown(f"🛡 **guardrail {s['name']}** `{json.dumps(d)[:200]}`")
-                    elif s["kind"] in ("error", "fallback", "research"):
-                        st.markdown(f"⚠ **{s['kind']}** `{s['name']}` {json.dumps(d)[:200]}")
-                    elif s["kind"] == "llm_text":
-                        st.caption(f"💬 {txt(d.get('text'))[:300]}")
-                    elif s["kind"] == "final":
-                        st.markdown(f"✅ **final** mode `{d.get('mode')}`, {len(d.get('picks', []))} picks")
-                st.caption(f"Run id `{res['run_id']}` — all steps logged to MongoDB `proxy_decisions`.")
 
     # ---- 3. backtest
     st.subheader("3 · Naive vs proxied backtest")
